@@ -1,0 +1,870 @@
+const {
+  Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+  AlignmentType, HeadingLevel, LevelFormat, BorderStyle, WidthType,
+  ShadingType, PageBreak, VerticalAlign
+} = require('docx');
+const fs = require('fs');
+ 
+// COLORS
+const GREEN  = "1B5E20";
+const LGREEN = "E8F5E9";
+const MGREEN = "43A047";
+const WHITE  = "FFFFFF";
+const DARK   = "212121";
+const LGRAY  = "F5F5F5";
+ 
+// HELPERS
+const thinBorder  = { style: BorderStyle.SINGLE, size: 1, color: "BDBDBD" };
+const thickBorder = { style: BorderStyle.SINGLE, size: 4, color: GREEN };
+const allBorders  = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder };
+const noBorder    = { style: BorderStyle.NONE, size: 0, color: WHITE };
+const noBorders   = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
+ 
+function pb() { return new Paragraph({ children: [new PageBreak()] }); }
+function sp(n=1) { return [...Array(n)].map(() => new Paragraph({ spacing:{after:80}, children:[new TextRun("")] })); }
+ 
+function divider() {
+  return new Paragraph({
+    spacing: { before: 160, after: 160 },
+    border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: MGREEN, space: 1 } },
+    children: [new TextRun("")]
+  });
+}
+ 
+function H1(text) {
+  return new Paragraph({
+    spacing: { before: 400, after: 140 },
+    children: [new TextRun({ text, font:"Arial", size:36, bold:true, color:GREEN })]
+  });
+}
+function H2(text) {
+  return new Paragraph({
+    spacing: { before: 280, after: 100 },
+    children: [new TextRun({ text, font:"Arial", size:28, bold:true, color:GREEN })]
+  });
+}
+function H3(text) {
+  return new Paragraph({
+    spacing: { before: 200, after: 80 },
+    children: [new TextRun({ text, font:"Arial", size:24, bold:true, color:DARK })]
+  });
+}
+function BODY(text, extra={}) {
+  return new Paragraph({
+    spacing: { after: 120 },
+    children: [new TextRun({ text, font:"Arial", size:22, color:DARK, ...extra })]
+  });
+}
+function ITALIC(text) {
+  return new Paragraph({
+    spacing: { after: 100 },
+    children: [new TextRun({ text, font:"Arial", size:22, italics:true, color:GREEN })]
+  });
+}
+ 
+function makeCell(text, w, opts={}) {
+  const { bg=WHITE, bold=false, color=DARK, center=false, size=20 } = opts;
+  return new TableCell({
+    borders: allBorders,
+    width: { size: w, type: WidthType.DXA },
+    shading: { fill: bg, type: ShadingType.CLEAR },
+    margins: { top: 80, bottom: 80, left: 130, right: 130 },
+    verticalAlign: VerticalAlign.CENTER,
+    children: [new Paragraph({
+      alignment: center ? AlignmentType.CENTER : AlignmentType.LEFT,
+      children: [new TextRun({ text, font:"Arial", size, bold, color })]
+    })]
+  });
+}
+function hCell(text, w) {
+  return new TableCell({
+    borders: allBorders,
+    width: { size: w, type: WidthType.DXA },
+    shading: { fill: GREEN, type: ShadingType.CLEAR },
+    margins: { top: 80, bottom: 80, left: 130, right: 130 },
+    verticalAlign: VerticalAlign.CENTER,
+    children: [new Paragraph({
+      children: [new TextRun({ text, font:"Arial", size:20, bold:true, color:WHITE })]
+    })]
+  });
+}
+function bul(text) {
+  return new Paragraph({
+    numbering: { reference:"bullets", level:0 },
+    spacing: { after: 70 },
+    children: [new TextRun({ text, font:"Arial", size:22, color:DARK })]
+  });
+}
+ 
+// ===========================================================================
+// TITLE PAGE
+// ===========================================================================
+function titlePage() {
+  return [
+    ...sp(2),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 80 },
+      children: [new TextRun({ text: "🌷  BLOOMS AT THE BOTTOM OF THE WORLD  🌷", font:"Arial", size:44, bold:true, color:GREEN })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 120 },
+      children: [new TextRun({ text: "A 4-Day Educational Study Trip to New Zealand", font:"Arial", size:28, italics:true, color:DARK })]
+    }),
+    divider(),
+    ...sp(1),
+    new Table({
+      width: { size:9026, type:WidthType.DXA },
+      columnWidths:[3000,6026],
+      rows:[
+        new TableRow({ children:[
+          makeCell("Destination:", 3000, {bold:true,bg:LGREEN}),
+          makeCell("Christchurch & Southland, South Island, New Zealand", 6026)
+        ]}),
+        new TableRow({ children:[
+          makeCell("Field of Study:", 3000, {bold:true,bg:LGREEN}),
+          makeCell("Plant Cultivation & Flower Bulb Growing (Plantenteelt / Bloembollenteelt)", 6026)
+        ]}),
+        new TableRow({ children:[
+          makeCell("Group Members:", 3000, {bold:true,bg:LGREEN}),
+          makeCell("Student 1  |  Student 2  |  Student 3  |  Student 4", 6026)
+        ]}),
+        new TableRow({ children:[
+          makeCell("Class / Cohort:", 3000, {bold:true,bg:LGREEN}),
+          makeCell("Cohort 24", 6026)
+        ]}),
+        new TableRow({ children:[
+          makeCell("Academic Year:", 3000, {bold:true,bg:LGREEN}),
+          makeCell("2025 – 2026", 6026)
+        ]}),
+        new TableRow({ children:[
+          makeCell("Budget per Student:", 3000, {bold:true,bg:LGREEN}),
+          makeCell("€1,000 – €1,500", 6026)
+        ]}),
+        new TableRow({ children:[
+          makeCell("Group Size:", 3000, {bold:true,bg:LGREEN}),
+          makeCell("4 Students", 6026)
+        ]}),
+        new TableRow({ children:[
+          makeCell("Date of Presentation:", 3000, {bold:true,bg:LGREEN}),
+          makeCell("End of Period 4, 2026", 6026)
+        ]}),
+      ]
+    }),
+    ...sp(2),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      children: [new TextRun({ text: '"Where Dutch expertise meets New Zealand\'s southern skies —', font:"Arial", size:22, italics:true, color:GREEN })]
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 160 },
+      children: [new TextRun({ text: 'and the world\'s finest tulip bulbs grow."', font:"Arial", size:22, italics:true, color:GREEN })]
+    }),
+    divider(),
+    ...sp(1),
+    H2("Task Division"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[2256,2257,2257,2256],
+      rows:[
+        new TableRow({ children:[hCell("Student 1",2256),hCell("Student 2",2257),hCell("Student 3",2257),hCell("Student 4",2256)] }),
+        new TableRow({ children:[
+          makeCell("Introduction & Travel Details", 2256),
+          makeCell("Accommodation & Programme Day 1–2", 2257),
+          makeCell("Programme Day 3–4 & Educational Value", 2257),
+          makeCell("Budget, Sustainability & Safety", 2256)
+        ]})
+      ]
+    }),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 1: INTRODUCTION
+// ===========================================================================
+function introSection() {
+  return [
+    H1("1. Introduction — Why New Zealand?"),
+    divider(),
+    BODY("New Zealand might be more than 18,000 kilometres from the Netherlands, but when it comes to flower bulb cultivation, no country on Earth is more closely connected to Dutch horticultural expertise. The South Island of New Zealand — particularly the Southland and Canterbury regions — has emerged over the past four decades as one of the most important centres for tulip and daffodil bulb production in the world. The reason is elegant in its simplicity: the opposite seasons."),
+    BODY("When Dutch growers complete their bulb harvest in summer and the northern hemisphere moves towards autumn, the South Island of New Zealand is just beginning its spring growing season. This counter-seasonal advantage allows Dutch-owned companies such as Triflor NZ Ltd. (Edendale), Haakman New Zealand Bulbs (Edendale), and other Southland producers to supply freshly harvested, high-quality bulbs to European, North American and Asian markets during months when northern hemisphere production is simply impossible."),
+    BODY("As students of plant cultivation and flower bulb growing (plantenteelt en bloembollenteelt), this trip gives us a rare and deeply relevant professional opportunity: to observe first-hand how the global flower bulb industry operates on the other side of the world — and to see how Dutch agricultural knowledge has transformed international horticulture in ways most people never imagine."),
+    H2("Why This Destination Is Relevant to Our Field"),
+    BODY("The Southland region of New Zealand's South Island is home to a remarkable cluster of Dutch-owned tulip bulb export companies. Among the most significant are:"),
+    bul("Triflor NZ Ltd. (Edendale) — the largest tulip bulb exporter in New Zealand, exporting approximately 55 million bulbs per year to the US, Europe and Thailand. Originally founded in the Netherlands in 1965, Triflor established its NZ operation in 2000 and now grows over 110 hectares of tulips in Southland."),
+    bul("Haakman New Zealand Bulbs (Edendale) — another Dutch-heritage operation in Edendale, Southland, specialising in high-quality bulb export to northern hemisphere markets."),
+    bul("Schouten (Southland) — a Dutch-connected bulb growing company operating in the Southland region, contributing to New Zealand's position as a major counter-seasonal bulb supplier."),
+    BODY("Together with Horizon Flowers NZ and Southern Flora NZ, the five major Southland companies grow and export an estimated 175 million tulip bulbs per season from a combined 350 hectares of land. This is a scale and significance that makes Southland one of the most important tulip-growing regions outside the Netherlands itself."),
+    BODY("Beyond the farms, Christchurch serves as the ideal gateway city: it is home to Lincoln University (one of the Southern Hemisphere's leading agricultural research institutions), the Canterbury Museum, and the beautiful Christchurch Botanic Gardens. It is also the base from which we can make day trips into the Southland growing regions where Triflor, Haakman and Schouten operate."),
+    H2("What Will We Learn?"),
+    BODY("This trip is not simply a holiday. It is a structured educational visit designed to connect classroom theory with real-world professional practice. During our four days, we will tour active tulip and daffodil farms, observe industrial-scale bulb processing and grading, speak with horticulturalists and farm managers, and compare New Zealand and Dutch approaches to sustainable bulb production."),
+    BODY("We will gain insights into topics directly relevant to our coursework: crop rotation and soil management in a Southern Hemisphere climate, the global export logistics of temperature-controlled bulb shipping, breeding and variety selection, and the environmental certifications (such as MPS-ABC) that modern bulb companies use. By combining industry visits, educational excursions and cultural exploration, this trip creates an unforgettable learning experience that goes far beyond any textbook — and prepares us for international careers in horticulture."),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 2: TRAVEL DETAILS
+// ===========================================================================
+function travelSection() {
+  return [
+    H1("2. Travel Details"),
+    divider(),
+    H2("Outbound Flight — Netherlands to New Zealand"),
+    BODY("We depart from Amsterdam Airport Schiphol (AMS) and fly to Christchurch International Airport (CHC), South Island, New Zealand. There are no direct flights from Amsterdam to Christchurch; the journey involves one connection, most commonly via Singapore (Changi Airport, SIN) or Dubai (DXB). Our recommended routing is via Singapore Airlines (codeshared with KLM), departing Amsterdam in the evening and arriving in Christchurch approximately 27 hours later including connection time."),
+    ...sp(1),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[1100,2200,1500,1500,1500,1226],
+      rows:[
+        new TableRow({ children:[hCell("Leg",1100),hCell("Route",2200),hCell("Departs",1500),hCell("Arrives",1500),hCell("Airline",1500),hCell("Duration",1226)] }),
+        new TableRow({ children:[
+          makeCell("1",1100,{center:true}),
+          makeCell("AMS → Singapore (SIN)",2200),
+          makeCell("22:00",1500,{center:true}),
+          makeCell("16:30 (+1 day)",1500,{center:true}),
+          makeCell("KLM / Singapore Air",1500),
+          makeCell("~12h 30m",1226,{center:true})
+        ]}),
+        new TableRow({ children:[
+          makeCell("2",1100,{center:true}),
+          makeCell("SIN → Christchurch (CHC)",2200),
+          makeCell("21:00",1500,{center:true}),
+          makeCell("10:30 (+2 days)",1500,{center:true}),
+          makeCell("Air New Zealand",1500),
+          makeCell("~10h 30m",1226,{center:true})
+        ]}),
+        new TableRow({ children:[
+          makeCell("Total",1100,{bold:true,bg:LGREEN}),
+          makeCell("AMS → CHC (incl. layover)",2200,{bold:true,bg:LGREEN}),
+          makeCell("~27 hours",1500,{center:true,bg:LGREEN}),
+          makeCell("Economy class",1500,{bg:LGREEN}),
+          makeCell("KLM + Air NZ",1500,{bg:LGREEN}),
+          makeCell("1 stop",1226,{center:true,bg:LGREEN})
+        ]})
+      ]
+    }),
+    ...sp(1),
+    H2("Return Flight — New Zealand to Netherlands"),
+    BODY("The return journey follows the same routing in reverse. We depart Christchurch International Airport (CHC) in the early afternoon on Day 4 and arrive back at Amsterdam Airport Schiphol the following evening, European time."),
+    ...sp(1),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[1100,2200,1500,1500,1500,1226],
+      rows:[
+        new TableRow({ children:[hCell("Leg",1100),hCell("Route",2200),hCell("Departs",1500),hCell("Arrives",1500),hCell("Airline",1500),hCell("Duration",1226)] }),
+        new TableRow({ children:[
+          makeCell("1",1100,{center:true}),
+          makeCell("CHC → Singapore (SIN)",2200),
+          makeCell("14:00",1500,{center:true}),
+          makeCell("21:00 (+1 day)",1500,{center:true}),
+          makeCell("Air New Zealand",1500),
+          makeCell("~10h 30m",1226,{center:true})
+        ]}),
+        new TableRow({ children:[
+          makeCell("2",1100,{center:true}),
+          makeCell("SIN → Amsterdam (AMS)",2200),
+          makeCell("23:55",1500,{center:true}),
+          makeCell("06:15 (+1 day)",1500,{center:true}),
+          makeCell("KLM / Singapore Air",1500),
+          makeCell("~13h",1226,{center:true})
+        ]})
+      ]
+    }),
+    ...sp(1),
+    H2("Estimated Flight Cost"),
+    BODY("Return flights Amsterdam–Christchurch (economy, booked 2–3 months in advance): approximately €750 – €950 per student. Based on current Google Flights data, the cheapest round-trip options start from around €1,100–€1,250. We recommend booking via Singapore Airlines, Air New Zealand, or a travel agent to secure the best group rate."),
+    H2("Local Transport in New Zealand"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[2500,4500,2026],
+      rows:[
+        new TableRow({ children:[hCell("Transport Type",2500),hCell("Details",4500),hCell("Est. Cost (pp)",2026)] }),
+        new TableRow({ children:[makeCell("Rental Minivan (4 pax)",2500),makeCell("Toyota HiAce 7-seat via Apex Car Rentals Christchurch — Day 2 & 3",4500),makeCell("≈ €40 / day",2026)] }),
+        new TableRow({ children:[makeCell("Christchurch Metro Bus",2500),makeCell("Metro Bus Route 29 (Airport↔City) & city routes — day passes",4500),makeCell("≈ €5 / day",2026)] }),
+        new TableRow({ children:[makeCell("Airport Transfers",2500),makeCell("Metro Bus Route 29: Christchurch Airport ↔ City Centre (25 min)",4500),makeCell("≈ €3 each way",2026)] }),
+      ]
+    }),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 3: ACCOMMODATION
+// ===========================================================================
+function accommodationSection() {
+  return [
+    H1("3. Accommodation"),
+    divider(),
+    H2("BreakFree on Cashel — Christchurch City Centre"),
+    BODY("We will stay at BreakFree on Cashel, a centrally located, modern hotel in the heart of Christchurch's CBD. This Accor Group property offers well-equipped, contemporary rooms at student-friendly prices and is perfectly positioned for both city exploration and day trips to the Southland and Canterbury growing regions."),
+    ...sp(1),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[3000,6026],
+      rows:[
+        new TableRow({ children:[hCell("Detail",3000),hCell("Information",6026)] }),
+        new TableRow({ children:[makeCell("Hotel Name",3000,{bold:true,bg:LGREEN}),makeCell("BreakFree on Cashel (an Accor Hotel)",6026)] }),
+        new TableRow({ children:[makeCell("Address",3000,{bold:true,bg:LGREEN}),makeCell("165 Cashel Street, Christchurch Central City, 8011, New Zealand",6026)] }),
+        new TableRow({ children:[makeCell("Star Rating",3000,{bold:true,bg:LGREEN}),makeCell("★★★ (3-star, budget-friendly city hotel)",6026)] }),
+        new TableRow({ children:[makeCell("Room Arrangement",3000,{bold:true,bg:LGREEN}),makeCell("2 × Twin rooms — 2 students per room",6026)] }),
+        new TableRow({ children:[makeCell("Facilities",3000,{bold:true,bg:LGREEN}),makeCell("Free Wi-Fi, Café & Bar 165 (restaurant onsite), fitness room, shared lounge, luggage storage, 24h reception",6026)] }),
+        new TableRow({ children:[makeCell("Location Advantages",3000,{bold:true,bg:LGREEN}),makeCell("Walking distance to Cathedral Square, Canterbury Museum, Botanic Gardens, Riverside Market & the Christchurch Tram. On a city bus line for easy transport.",6026)] }),
+        new TableRow({ children:[makeCell("Price per room/night",3000,{bold:true,bg:LGREEN}),makeCell("Approx. NZD $130–$150 per room ≈ €72–€84 (sharing between 2 = €36–€42 pp/night)",6026)] }),
+        new TableRow({ children:[makeCell("Total cost per student",3000,{bold:true,bg:LGREEN}),makeCell("3 nights × ≈ €39 pp/night = approx. €115–€125 per student",6026)] }),
+        new TableRow({ children:[makeCell("Check-in / Check-out",3000,{bold:true,bg:LGREEN}),makeCell("Day 1 — afternoon check-in  /  Day 4 — 13:00 check-out",6026)] }),
+      ]
+    }),
+    ...sp(1),
+    BODY("BreakFree on Cashel is well-reviewed by budget travellers and student groups. Its central location puts us within walking distance of all Day 1 activities and provides an excellent base for the minivan day trips on Days 2 and 3. The hotel's onsite restaurant, Café & Bar 165, means students have a reliable, affordable dinner option every evening after long excursion days."),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 4: PROGRAMME
+// ===========================================================================
+function programmeSection() {
+  const dayRow = (time, activity, bg=WHITE) => new TableRow({ children:[
+    makeCell(time,1400,{bg,bold:time.includes("Learning")}),
+    makeCell(activity,7626,{bg})
+  ]});
+  const dayHRow = () => new TableRow({ children:[hCell("Time",1400),hCell("Activity / Details",7626)] });
+ 
+  return [
+    H1("4. Four-Day Programme"),
+    divider(),
+ 
+    // ── DAY 1 ──
+    H2("DAY 1  |  Arrival & Christchurch City"),
+    H3("Theme: Welcome to the Garden City of New Zealand"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA}, columnWidths:[1400,7626],
+      rows:[
+        dayHRow(),
+        dayRow("10:30","✈  Arrive at Christchurch International Airport (CHC) — flight from Amsterdam via Singapore"),
+        dayRow("11:30","🚌  Metro Bus Route 29 to city centre — approx. 25 min, NZD $3.50 pp"),
+        dayRow("12:30","🏨  Check in: BreakFree on Cashel, 165 Cashel Street, Christchurch. Drop bags & freshen up."),
+        dayRow("13:30","🍽️  Lunch: Riverside Market food hall, Oxford Terrace — wide choice, budget approx. NZD $15"),
+        dayRow("15:00","🌿  EDUCATIONAL EXCURSION 1: Christchurch Botanic Gardens (free entry) — 30 hectares of themed gardens on the banks of the Avon River. Explore the rose garden, fernery, herb garden and water garden. Focus: observe native NZ plant species, compare with European ornamental varieties, discuss adaptation to Southern Hemisphere climate.", LGREEN),
+        dayRow("17:00","🏛️  Canterbury Museum, Rolleston Avenue — free entry. Visit the Natural History and Canterbury Settlement displays. Focus: understand NZ agricultural history since European settlement; how Dutch/British farmers shaped the Canterbury Plains."),
+        dayRow("18:30","🚋  Optional: Christchurch Tram city loop — NZD $30 pp. Scenic introduction to the city."),
+        dayRow("19:30","🍽️  Dinner: Hachi Hachi Japanese or Lotus Heart vegetarian restaurant, Christchurch CBD — approx. NZD $20 pp"),
+        dayRow("21:00","🛏️  Return to BreakFree on Cashel. Rest — long-haul jet lag recovery."),
+        dayRow("Learning Goals", "Understand NZ native plant ecology; compare NZ and European horticultural traditions; practise English communication; adjust to time zone after long-haul travel.", LGREEN),
+      ]
+    }),
+    ...sp(1),
+ 
+    // ── DAY 2 ──
+    H2("DAY 2  |  Canterbury Bulb Farms — Hadstock & Lilyfields"),
+    H3("Theme: From Selwyn River Soils to the Global Market"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA}, columnWidths:[1400,7626],
+      rows:[
+        dayHRow(),
+        dayRow("07:30","☕  Breakfast at Café & Bar 165 (hotel restaurant) — continental breakfast, NZD $15 pp"),
+        dayRow("08:30","🚗  Depart Christchurch by rental minivan (Apex Car Rentals) — drive south towards Canterbury farms"),
+        dayRow("09:00","🌷  EDUCATIONAL EXCURSION 2: Hadstock Farm, Selwyn River, Canterbury (20 min from Christchurch). Family-owned bulb farm on the fertile soils alongside the Selwyn River. They grow daffodils, tulips, snowflakes, bluebells, dahlias, gladioli and oriental lilies. Walk through the display garden; speak with farm team about soil management, growing cycles and bulb grading. Educational focus: bulb cultivation techniques, soil quality, crop rotation, pest management, commercial grading standards.", LGREEN),
+        dayRow("11:00","📋  Q&A session with Hadstock Farm team — students present 5 prepared questions relating to coursework topics"),
+        dayRow("12:00","🍽️  Picnic lunch near the Selwyn River — food purchased from supermarket the previous evening, NZD $10 pp"),
+        dayRow("13:30","🌸  Drive to Lilyfields Hakatere, Kauawhiawhi Farm, Mid-Canterbury (45 min). Boutique family farm specialising in lilies, tulips, peonies and spring bulbs. Free entry to display garden. Compare growing methods and variety selection with Hadstock Farm."),
+        dayRow("15:30","📝  Group debrief in the carpark — each student shares one key learning from the day"),
+        dayRow("16:30","🚗  Return drive to Christchurch — approx. 1 hour"),
+        dayRow("18:00","🛒  Countdown Supermarket (Riccarton Mall) — buy snacks and picnic supplies for Day 3"),
+        dayRow("19:30","🍽️  Dinner: Burger Wisconsin, Christchurch CBD — approx. NZD $18 pp"),
+        dayRow("21:00","📝  Evening: students write daily reflection notes; prepare questions for Day 3 Triflor & Haakman visits", LGREEN),
+        dayRow("Learning Goals","Understand Canterbury's bulb growing conditions; compare soil and climate with the Netherlands; observe farm-level bulb grading; develop professional English communication during farm Q&A; understand the Canterbury-to-export supply chain.",LGREEN),
+      ]
+    }),
+    ...sp(1),
+ 
+    // ── DAY 3 ──
+    H2("DAY 3  |  Triflor NZ, Haakman & Schouten — Southland Tulip Country"),
+    H3("Theme: The Dutch Connection — Industrial-Scale Bulb Export"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA}, columnWidths:[1400,7626],
+      rows:[
+        dayHRow(),
+        dayRow("05:45","⏰  Alarm & early breakfast (packed breakfast from supermarket)"),
+        dayRow("06:15","🚗  Depart Christchurch by rental minivan — drive south on SH1 to Edendale, Southland (approx. 2h 45 min)"),
+        dayRow("09:00","🏭  EDUCATIONAL EXCURSION 3A — Triflor NZ Ltd., Edendale, Southland. Triflor is a Dutch family company founded in 1965 by Henk van Dam. Their NZ operation was established in Edendale in 2000. They grow 110+ hectares of tulips and export approx. 55 million bulbs per year to the US, Europe and Thailand. Visit includes: growing fields during the season, the debudding/virusing process, bulb processing and grading facility, temperature-controlled storage. Speak with Operations Manager about the counter-seasonal production model and export logistics.", LGREEN),
+        dayRow("10:45","🏭  EDUCATIONAL EXCURSION 3B — Haakman New Zealand Bulbs, Edendale, Southland. A second Dutch-heritage company operating near Triflor in Edendale. Observe the differences and similarities in approach between the two companies. Discuss: variety selection, quality standards, relationships with parent companies in the Netherlands."),
+        dayRow("12:00","🍽️  Lunch in Edendale village or nearby Gore (20 min) — local bakery or pub, approx. NZD $15 pp"),
+        dayRow("13:30","🌾  Schouten (Southland) — visit to the Schouten bulb growing operation in the Southland region. Observe scale of production; discuss Dutch grower networks and how they collaborate and compete in the NZ market. Compare practices across all three companies visited today.", LGREEN),
+        dayRow("15:00","🚗  Begin return drive to Christchurch (approx. 2h 45 min)"),
+        dayRow("18:00","🏨  Arrive back at BreakFree on Cashel — refresh and change"),
+        dayRow("19:30","🍽️  Group celebration dinner: Pedro's House of Lamb, Christchurch — approx. NZD $30 pp. Celebrate the main excursion day!"),
+        dayRow("21:30","📝  Final evening: students complete observation log and begin preparing pitch notes for school presentation",LGREEN),
+        dayRow("Learning Goals","Understand counter-seasonal bulb production and its global significance; experience industrial-scale export operations with direct Dutch heritage; understand temperature treatment, storage and refrigerated export logistics; compare Triflor, Haakman and Schouten approaches; make the connection between Dutch expertise and NZ's agricultural landscape.",LGREEN),
+      ]
+    }),
+    ...sp(1),
+ 
+    // ── DAY 4 ──
+    H2("DAY 4  |  Departure Day — Final Morning in Christchurch"),
+    H3("Theme: Reflecting on Our Journey"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA}, columnWidths:[1400,7626],
+      rows:[
+        dayHRow(),
+        dayRow("07:30","☕  Final breakfast at Café & Bar 165 — enjoy the hotel restaurant one last time"),
+        dayRow("08:30","🏛️  Morning visit: International Antarctic Centre, 38 Orchard Road, Christchurch. Admission: NZD $48 pp (≈ €27). World-class interactive science attraction at the gateway to Antarctica. Educational link: understand how NZ's cool southern climate creates ideal bulb-growing conditions — the same climate that makes Southland tulips exceptional quality."),
+        dayRow("10:30","🛍️  Free time in Christchurch CBD — New Regent Street boutiques, souvenirs at Cathedral Square; buy NZ bulbs or seeds as a souvenir from a local garden shop"),
+        dayRow("12:00","🍽️  Final lunch: Riverside Market food hall, Oxford Terrace — student choice, NZD $15 pp"),
+        dayRow("13:00","🏨  Check out of BreakFree on Cashel — collect all luggage"),
+        dayRow("14:00","🚌  Metro Bus Route 29 to Christchurch International Airport — 25 min, NZD $3.50 pp"),
+        dayRow("15:30","✈  Depart Christchurch Airport (CHC) — return flight via Singapore to Amsterdam"),
+        dayRow("Next day 06:15","🏠  Arrive Amsterdam Airport Schiphol — journey home to the Netherlands",LGREEN),
+        dayRow("Learning Goals","Reflect on the full educational experience; understand climate science links to agriculture; consolidate notes and materials for the school presentation; practise English in free social settings.",LGREEN),
+      ]
+    }),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 5: EDUCATIONAL VALUE
+// ===========================================================================
+function eduSection() {
+  return [
+    H1("5. What Will Students Learn?"),
+    divider(),
+    H2("A. Professional & Industry Knowledge"),
+    BODY("This study trip is designed to bridge the gap between classroom theory and professional practice. As students of plant cultivation and flower bulb growing, we will gain insights that simply cannot be learned from a textbook. The sight of 110 hectares of tulips stretching across the flat Southland plains, the smell of the processing facility, and direct conversations with Dutch farm managers in New Zealand will leave a lasting impression on every student."),
+    BODY("First and foremost, students will develop a thorough understanding of the counter-seasonal bulb production model — one of the most commercially important concepts in the global flower bulb industry. New Zealand's position in the Southern Hemisphere means its spring (October–November) coincides with the northern hemisphere's autumn. Dutch companies like Triflor NZ and Haakman NZ exploit this to supply fresh bulbs to European, American and Asian markets during months when northern hemisphere production is impossible. Understanding this model is essential for any student planning a career in the international horticultural sector."),
+    BODY("During the Triflor NZ visit, students will observe the full tulip bulb production cycle first-hand: planting, virusing (manual disease checking of each plant), debudding (mechanical removal of flowers to redirect energy to bulb growth), harvesting, washing, grading, and finally cold storage and refrigerated export. This complete cycle mirrors exactly what students study in their coursework, giving theory immediate real-world context."),
+    H2("B. Technical & Scientific Skills"),
+    BODY("By visiting Hadstock Farm, Lilyfields Hakatere, Triflor NZ, Haakman NZ and Schouten across three days, students will be able to directly compare growing approaches at different scales: from the boutique Canterbury family farm to the industrial-scale Dutch export operation. This comparative perspective develops students' critical analysis skills and helps them understand how different business models, soil types, climates and market targets lead to different cultivation choices."),
+    BODY("Students will observe soil management on the fertile Canterbury Plains and the silt-rich Southland soils — both significantly different from Dutch polder soils — and discuss with local agronomists how these differences affect bulb quality, cycle length and export standards. This builds directly on the soil science and crop rotation theory from our coursework."),
+    BODY("The visit to Christchurch Botanic Gardens (Day 1) provides an introduction to New Zealand's unique flora — including plants that simply do not exist in Europe — and challenges students to think about global plant diversity and conservation. Understanding the contrast between native NZ species and the exotic (introduced) ornamental bulbs grown by Dutch companies is a valuable ecological and horticultural lesson."),
+    H2("C. Language & Communication Skills"),
+    BODY("All company visits, Q&A sessions and guided tours will be conducted entirely in English. This gives students four days of intensive, real-world English language practice in a professional horticultural context — something that cannot be replicated in a classroom. Students will prepare questions in advance, conduct professional Q&A sessions with farm managers, and write English-language daily reflection notes. These activities directly address the English language competencies assessed in Cohort 24."),
+    H2("D. Career Preparation & International Perspective"),
+    BODY("The Dutch flower bulb industry is inherently international. Bulbs bred in the Netherlands are grown in New Zealand, shipped to the United States, and end up in a florist's shop in Tokyo. By experiencing this global chain first-hand, students begin to understand that their future careers may take them far beyond the Netherlands — and that the skills they are developing now are in demand around the world."),
+    BODY("Speaking with the Triflor NZ operations team — Dutch professionals who have built a career in New Zealand — also provides students with an inspiring personal perspective: these are people who combined their horticultural expertise with international ambition, and built something remarkable in one of the most remote corners of the globe. This experience can be genuinely motivating for students who are considering their own futures in the sector."),
+    BODY("In summary, this study trip develops students' technical knowledge, scientific observation skills, professional communication in English, cross-cultural awareness and international career perspective — all within the specific context of the flower bulb industry that defines their education and future profession."),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 6: BUDGET
+// ===========================================================================
+function budgetSection() {
+  return [
+    H1("6. Budget / Cost Overview"),
+    divider(),
+    H2("Cost Overview per Student"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[4000,2513,2513],
+      rows:[
+        new TableRow({ children:[hCell("Item",4000),hCell("Cost per Student",2513),hCell("Notes",2513)] }),
+        new TableRow({ children:[makeCell("Return Flight (AMS ↔ CHC)",4000),makeCell("€ 850",2513),makeCell("KLM / Air NZ via Singapore",2513)] }),
+        new TableRow({ children:[makeCell("Accommodation (3 nights, shared room)",4000),makeCell("€ 120",2513),makeCell("BreakFree on Cashel, Christchurch",2513)] }),
+        new TableRow({ children:[makeCell("Meals (4 days — breakfast, lunch, dinner)",4000),makeCell("€ 130",2513),makeCell("Mix of supermarket & restaurants",2513)] }),
+        new TableRow({ children:[makeCell("Rental Minivan (shared, Days 2 & 3)",4000),makeCell("€ 80",2513),makeCell("Apex Car Rentals, 2 days ÷ 4 students",2513)] }),
+        new TableRow({ children:[makeCell("Christchurch City Transport (bus passes)",4000),makeCell("€ 20",2513),makeCell("Metro bus, 4 days",2513)] }),
+        new TableRow({ children:[makeCell("Activities & Entrance Fees",4000),makeCell("€ 50",2513),makeCell("Antarctic Centre €27, Tram €17, extras",2513)] }),
+        new TableRow({ children:[makeCell("Travel Insurance",4000),makeCell("€ 40",2513),makeCell("e.g. Allianz Travel / OHRA Reisverzekering",2513)] }),
+        new TableRow({ children:[makeCell("Spending Money / Souvenirs",4000),makeCell("€ 80",2513),makeCell("Personal expenses",2513)] }),
+        new TableRow({ children:[
+          makeCell("TOTAL PER STUDENT",4000,{bold:true,bg:GREEN,color:WHITE}),
+          makeCell("≈ € 1,370",2513,{bold:true,bg:GREEN,color:WHITE,center:true}),
+          makeCell("Within €1,000–€1,500 budget",2513,{bold:true,bg:GREEN,color:WHITE})
+        ]}),
+        new TableRow({ children:[
+          makeCell("TOTAL FOR GROUP (4 students)",4000,{bold:true,bg:LGREEN}),
+          makeCell("≈ € 5,480",2513,{bold:true,bg:LGREEN,center:true}),
+          makeCell("",2513,{bg:LGREEN})
+        ]}),
+      ]
+    }),
+    ...sp(1),
+    BODY("Note: Flight prices are based on current Google Flights data for economy class bookings made 2–3 months in advance. NZD prices are converted at approximately €1 = NZD $1.80 (May 2026 rate). All prices are estimates and should be confirmed at time of booking."),
+    H2("Budget Tips for Students"),
+    bul("Book flights at least 2–3 months in advance to secure the best prices"),
+    bul("Use a supermarket (Countdown / New World) for packed lunches on Day 2 & 3 to save money"),
+    bul("The Christchurch Botanic Gardens and Canterbury Museum are completely free — great value educational activities"),
+    bul("Share the minivan between all 4 students to keep transport costs low"),
+    bul("Purchase a Christchurch Metro day pass for unlimited bus travel within the city"),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 7: SUSTAINABILITY
+// ===========================================================================
+function sustainSection() {
+  return [
+    H1("7. Sustainability"),
+    divider(),
+    BODY("We are aware that flying to New Zealand involves a significant carbon footprint. As future horticulture professionals — people who work with nature and land every day — we take our environmental responsibility seriously. We have made the following sustainable choices in planning this trip:"),
+    H2("Sustainable Travel Choices"),
+    bul("Carbon offsetting: We will each purchase a carbon offset through a reputable provider such as Atmosfair or the KLM CO2ZERO programme. The offset cost for Amsterdam–Christchurch is approximately €30–€50 pp."),
+    bul("Public transport: Within Christchurch, we will use the Metro bus network rather than taxis or private hire cars wherever possible, including the airport transfer."),
+    bul("Shared vehicle: On Days 2 and 3, we share one rental minivan between all 4 students — minimising road transport emissions per person."),
+    bul("Local food: We will eat at local New Zealand restaurants and buy food from local supermarkets, supporting the local economy rather than international chains."),
+    bul("Reusable bottles: All students will carry reusable water bottles throughout the trip — New Zealand tap water is among the purest in the world and safe to drink everywhere."),
+    bul("Respect for nature: We will follow all farm rules regarding entering growing fields, and respect New Zealand's strict biosecurity regulations (no bringing soil or plant material into or out of New Zealand)."),
+    H2("Connection to Our Field"),
+    BODY("Sustainability is directly relevant to our study field. Companies like Triflor NZ hold MPS-ABC environmental certifications, which monitor and reduce the use of crop protection products. During our farm visits, we will specifically ask about sustainable practices and compare these with Dutch standards — making sustainability a genuine learning objective of this trip, not just a tickbox."),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 8: SAFETY
+// ===========================================================================
+function safetySection() {
+  return [
+    H1("8. Safety"),
+    divider(),
+    H2("Emergency Numbers in New Zealand"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[3500,5526],
+      rows:[
+        new TableRow({ children:[hCell("Service",3500),hCell("Number",5526)] }),
+        new TableRow({ children:[makeCell("Police / Fire / Ambulance (emergency)",3500),makeCell("111",5526,{bold:true})] }),
+        new TableRow({ children:[makeCell("Police (non-emergency)",3500),makeCell("105",5526)] }),
+        new TableRow({ children:[makeCell("Healthline NZ (medical advice)",3500),makeCell("0800 611 116 (free, 24/7)",5526)] }),
+        new TableRow({ children:[makeCell("Dutch Embassy in Wellington",3500),makeCell("+64 4 471 6390",5526)] }),
+        new TableRow({ children:[makeCell("Hotel (BreakFree on Cashel)",3500),makeCell("+64 3 379 5070",5526)] }),
+        new TableRow({ children:[makeCell("Apex Car Rentals Christchurch",3500),makeCell("+64 3 379 6897",5526)] }),
+        new TableRow({ children:[makeCell("Christchurch Airport Lost & Found",3500),makeCell("+64 3 358 5029",5526)] }),
+      ]
+    }),
+    ...sp(1),
+    H2("Travel Insurance"),
+    BODY("All students must take out comprehensive travel insurance before departure. We recommend Allianz Travel or OHRA Reisverzekering, both widely available in the Netherlands. Insurance must cover: medical expenses and hospitalisation, trip cancellation and disruption, lost luggage, and personal liability. Estimated cost: €35–€45 per student for a 5-day trip to New Zealand."),
+    H2("Behaviour Rules for Students"),
+    bul("Always stay with the group during farm visits and guided tours"),
+    bul("Follow all farm biosecurity rules — do not enter fields without permission"),
+    bul("Respect New Zealand's strict biosecurity: do not bring or take any plant material, soil or food across the NZ border"),
+    bul("Carry a copy of your passport and travel insurance at all times"),
+    bul("Inform the group leader immediately if you feel unwell"),
+    bul("No alcohol is permitted during educational visits — professional conduct is required at all times"),
+    bul("Charge your phone each evening; ensure you have the group leader's number saved"),
+    bul("New Zealand drives on the left — take care when crossing roads"),
+    H2("General Safety"),
+    BODY("New Zealand is consistently ranked as one of the safest countries in the world for tourists. Christchurch is a safe, modern city. The South Island's roads are generally quiet and well-maintained. Students should, however, be aware of the following: New Zealand UV radiation is extremely strong — use SPF 50+ sunscreen during all outdoor activities. New Zealand water is safe to drink from the tap everywhere. Check the RIVM travel advice for New Zealand before departure."),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 9: CONCLUSION
+// ===========================================================================
+function conclusionSection() {
+  return [
+    H1("9. Conclusion"),
+    divider(),
+    BODY("New Zealand's South Island is not just a spectacular destination — it is, for students of flower bulb cultivation, one of the most professionally relevant places on Earth. The concentration of Dutch-heritage bulb export companies in Southland — Triflor NZ, Haakman NZ, Schouten and others — makes this region a living classroom, where the theories and techniques we study every day are applied at global scale, in a landscape shaped by Dutch horticultural ambition."),
+    BODY("This study trip offers something truly unique: the chance to see our future profession from the inside, in an international context, conducted entirely in English. We will leave New Zealand with a deep understanding of the counter-seasonal production model, a first-hand experience of industrial bulb growing and export, genuine relationships with professionals who share our passion for horticulture, and a perspective on our field that will set us apart from our peers."),
+    BODY("The four-day programme is carefully balanced between education and enjoyment. Day 1 introduces us to New Zealand's horticultural identity through the Botanic Gardens and Canterbury Museum. Days 2 and 3 take us deep into the Canterbury and Southland farms — the heart of the trip. Day 4 gives us time to reflect, explore and head home with lasting memories."),
+    BODY("Within a budget of €1,000–€1,500 per student, this trip delivers exceptional educational value. Every euro spent goes directly towards an experience that is directly relevant to our studies and our careers. The investment is not just in a trip — it is in our professional future."),
+    ITALIC("We believe this is the best possible study trip for our group. We are confident that any teacher reviewing this proposal will agree: Blooms at the Bottom of the World is not just a trip. It is the beginning of our international horticultural careers."),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 10: POWERPOINT OUTLINE
+// ===========================================================================
+function pptSection() {
+  const slideRow = (num, title, speaker, bullets, image, transition) => [
+    H2(`Slide ${num}: ${title}`),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[2200,6826],
+      rows:[
+        new TableRow({ children:[hCell("Element",2200),hCell("Content",6826)] }),
+        new TableRow({ children:[makeCell("Speaker",2200,{bold:true,bg:LGREEN}),makeCell(speaker,6826)] }),
+        new TableRow({ children:[makeCell("Bullet Points",2200,{bold:true,bg:LGREEN}),makeCell(bullets,6826)] }),
+        new TableRow({ children:[makeCell("Image Idea",2200,{bold:true,bg:LGREEN}),makeCell(image,6826)] }),
+        new TableRow({ children:[makeCell("Transition",2200,{bold:true,bg:LGREEN}),makeCell(transition,6826)] }),
+      ]
+    }),
+    ...sp(1)
+  ];
+ 
+  return [
+    H1("10. PowerPoint Presentation Outline"),
+    divider(),
+    BODY("The presentation lasts 8–10 minutes. Each student presents 2–3 slides (approximately 2–2.5 minutes each). All slides follow a consistent green-and-white NZ-themed design."),
+    ...sp(1),
+    H3("Speaking Time Division"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[2256,2257,2257,2256],
+      rows:[
+        new TableRow({ children:[hCell("Student 1",2256),hCell("Student 2",2257),hCell("Student 3",2257),hCell("Student 4",2256)] }),
+        new TableRow({ children:[
+          makeCell("Slides 1–3 (2.5 min)",2256),
+          makeCell("Slides 4–6 (2.5 min)",2257),
+          makeCell("Slides 7–9 (2.5 min)",2257),
+          makeCell("Slides 10–12 (2.5 min)",2256)
+        ]})
+      ]
+    }),
+    ...sp(1),
+ 
+    ...slideRow(1,"Title Slide","Student 1",
+      "• Trip name: Blooms at the Bottom of the World\n• Destination: Christchurch & Southland, New Zealand\n• Field: Plant Cultivation & Flower Bulb Growing\n• Names of all group members / Cohort 24",
+      "Photo: tulip fields in full bloom in Southland, NZ — aerial drone shot",
+      "Student 1 introduces self and group, gives a 'hook' line about tulips and NZ."
+    ),
+    ...slideRow(2,"Why New Zealand?","Student 1",
+      "• Counter-seasonal advantage: NZ spring = NZ autumn\n• 5 major Dutch bulb companies in Southland\n• 175 million bulbs exported per season from NZ\n• Direct link to our Dutch horticultural industry",
+      "Map showing NL ↔ NZ connection; globe with flight route",
+      "Student 1 explains the Dutch-NZ connection before handing to Student 2."
+    ),
+    ...slideRow(3,"Travel Details","Student 1",
+      "• AMS → Singapore → Christchurch — approx. 27 hours\n• KLM + Air New Zealand\n• Local transport: Metro bus + rental minivan\n• Return on Day 4",
+      "Photo: Christchurch International Airport; flight route map",
+      "Student 1 finishes travel details; Student 2 takes over for accommodation."
+    ),
+    ...slideRow(4,"Accommodation","Student 2",
+      "• BreakFree on Cashel, 165 Cashel Street, Christchurch\n• 3-star Accor hotel, city centre\n• 2 × twin rooms, 2 students per room\n• Free Wi-Fi, onsite restaurant, fitness room\n• Approx. €39 pp per night",
+      "Photo: BreakFree on Cashel exterior; Christchurch CBD street",
+      "Student 2 shows hotel on a map and explains why it is a smart choice."
+    ),
+    ...slideRow(5,"Day 1 & Day 2 Programme","Student 2",
+      "• Day 1: Arrival → Botanic Gardens → Canterbury Museum\n• Day 2: Hadstock Farm (Canterbury) — daffodils, tulips, lilies\n• Day 2: Lilyfields Hakatere — lily & peony specialists\n• Q&A sessions with farm teams",
+      "Photos: Christchurch Botanic Gardens; Hadstock Farm display garden",
+      "Student 2 describes the first two days enthusiastically before Student 3."
+    ),
+    ...slideRow(6,"Day 3 — The Main Event","Student 2",
+      "• 06:15 depart Christchurch for Edendale, Southland\n• Triflor NZ Ltd. — 55 million bulbs exported/year\n• Haakman New Zealand Bulbs — Dutch family operation\n• Schouten — third Southland bulb grower\n• 3 companies in 1 day!",
+      "Photos: Triflor NZ tulip fields in bloom; processing facility",
+      "Student 2 builds excitement for Day 3; Student 3 explains what we will learn."
+    ),
+    ...slideRow(7,"What Will We Learn?","Student 3",
+      "• Counter-seasonal production model explained\n• Full bulb cycle: planting → virusing → debudding → harvest → export\n• Soil science: NZ silt soils vs Dutch polder soils\n• Temperature-controlled storage & refrigerated export\n• Professional English communication with farm managers",
+      "Diagram: tulip growing cycle / infographic of NL ↔ NZ bulb trade",
+      "Student 3 connects excursions back to our coursework and theory."
+    ),
+    ...slideRow(8,"Educational Excursions Overview","Student 3",
+      "• Excursion 1: Christchurch Botanic Gardens — plant taxonomy & ecology\n• Excursion 2: Hadstock Farm — Canterbury family bulb farm\n• Excursion 3: Triflor NZ + Haakman + Schouten — industrial export operations",
+      "Photo collage: all three excursion locations",
+      "Student 3 summarises the 3 required educational excursions."
+    ),
+    ...slideRow(9,"Budget Overview","Student 3",
+      "• Flights: ≈ €850  |  Hotel: ≈ €120  |  Food: ≈ €130\n• Transport: ≈ €100  |  Activities: ≈ €50  |  Insurance: ≈ €40\n• Extras: ≈ €80\n• TOTAL: ≈ €1,370 per student\n• Well within the €1,000–€1,500 budget!",
+      "Clean infographic/bar chart showing budget breakdown per category",
+      "Student 3 reassures the audience this is affordable; Student 4 takes over."
+    ),
+    ...slideRow(10,"Sustainability & Safety","Student 4",
+      "• Carbon offset via Atmosfair / KLM CO2ZERO programme\n• Metro bus + shared minivan (not taxis)\n• Respect NZ biosecurity (no plants / soil across border)\n• Emergency: 111 (NZ) | Dutch Embassy: +64 4 471 6390\n• Travel insurance required for all students",
+      "Photo: NZ landscape; sustainability icons; NZ emergency contact card",
+      "Student 4 explains our responsible approach to the trip."
+    ),
+    ...slideRow(11,"Why This Trip? — Conclusion","Student 4",
+      "• See our future profession from the inside\n• Dutch expertise in a NZ landscape — unique experience\n• Conducted entirely in English — real language practice\n• International perspective on our career\n• Once-in-a-lifetime educational opportunity",
+      "Split photo: tulip field in NL vs Southland NZ — 'same passion, different hemisphere'",
+      "Student 4 delivers a strong, persuasive closing argument."
+    ),
+    ...slideRow(12,"Programme Booklet & Q&A","Student 4",
+      "• Programme booklet available — take one!\n• Contains: full 4-day schedule, all addresses, budget, emergency numbers\n• We are happy to answer your questions\n• Thank you for listening!",
+      "Photo of the programme booklet cover; QR code to digital version",
+      "Student 4 distributes booklets; all students available for Q&A."
+    ),
+    pb()
+  ];
+}
+ 
+// ===========================================================================
+// SECTION 11: PROGRAMME BOOKLET
+// ===========================================================================
+function bookletSection() {
+  return [
+    H1("11. Programme Booklet"),
+    ITALIC("(This section is designed to be printed as a compact A5 brochure and handed out during the presentation)"),
+    divider(),
+ 
+    // COVER
+    new Paragraph({
+      alignment:AlignmentType.CENTER,
+      spacing:{after:80},
+      children:[new TextRun({text:"🌷  BLOOMS AT THE BOTTOM OF THE WORLD  🌷",font:"Arial",size:32,bold:true,color:GREEN})]
+    }),
+    new Paragraph({
+      alignment:AlignmentType.CENTER,
+      spacing:{after:80},
+      children:[new TextRun({text:"Student Study Trip — Christchurch & Southland, New Zealand",font:"Arial",size:22,italics:true,color:DARK})]
+    }),
+    new Paragraph({
+      alignment:AlignmentType.CENTER,
+      spacing:{after:160},
+      children:[new TextRun({text:"Plant Cultivation & Flower Bulb Growing  |  Cohort 24  |  4 Days",font:"Arial",size:22,color:DARK})]
+    }),
+    divider(),
+ 
+    H2("Key Addresses"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[3000,6026],
+      rows:[
+        new TableRow({ children:[hCell("Location",3000),hCell("Address",6026)] }),
+        new TableRow({ children:[makeCell("Hotel",3000,{bold:true,bg:LGREEN}),makeCell("BreakFree on Cashel — 165 Cashel Street, Christchurch 8011",6026)] }),
+        new TableRow({ children:[makeCell("Day 2: Hadstock Farm",3000,{bold:true,bg:LGREEN}),makeCell("Selwyn River Road, Canterbury (20 min from Christchurch)",6026)] }),
+        new TableRow({ children:[makeCell("Day 2: Lilyfields Hakatere",3000,{bold:true,bg:LGREEN}),makeCell("Kauawhiawhi Farm, Mid-Canterbury (near Ashburton)",6026)] }),
+        new TableRow({ children:[makeCell("Day 3: Triflor NZ Ltd.",3000,{bold:true,bg:LGREEN}),makeCell("Edendale, Southland, South Island, NZ",6026)] }),
+        new TableRow({ children:[makeCell("Day 3: Haakman NZ Bulbs",3000,{bold:true,bg:LGREEN}),makeCell("Edendale, Southland, South Island, NZ",6026)] }),
+        new TableRow({ children:[makeCell("Day 3: Schouten",3000,{bold:true,bg:LGREEN}),makeCell("Southland, South Island, NZ",6026)] }),
+        new TableRow({ children:[makeCell("Day 4: Antarctic Centre",3000,{bold:true,bg:LGREEN}),makeCell("38 Orchard Road, Christchurch 8053",6026)] }),
+      ]
+    }),
+    ...sp(1),
+ 
+    H2("Daily Schedule at a Glance"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[1200,2000,5826],
+      rows:[
+        new TableRow({ children:[hCell("Day",1200),hCell("Theme",2000),hCell("Highlights",5826)] }),
+        new TableRow({ children:[makeCell("Day 1",1200,{bold:true,bg:LGREEN}),makeCell("Arrival & City",2000),makeCell("Arrive CHC • Metro Bus to hotel • Botanic Gardens (free) • Canterbury Museum (free) • Dinner CBD",5826)] }),
+        new TableRow({ children:[makeCell("Day 2",1200,{bold:true,bg:LGREEN}),makeCell("Canterbury Farms",2000),makeCell("Breakfast hotel • Hadstock Farm tour & Q&A • Picnic lunch • Lilyfields Hakatere • Supermarket stop • Dinner CBD",5826)] }),
+        new TableRow({ children:[makeCell("Day 3",1200,{bold:true,bg:LGREEN}),makeCell("Southland — Triflor / Haakman / Schouten",2000),makeCell("05:45 early start • Drive to Edendale • Triflor NZ tour • Haakman NZ • Schouten • Drive back • Celebration dinner",5826)] }),
+        new TableRow({ children:[makeCell("Day 4",1200,{bold:true,bg:LGREEN}),makeCell("Departure",2000),makeCell("Breakfast hotel • Antarctic Centre • Shopping & final lunch • Check out • Metro Bus to airport • Fly home",5826)] }),
+      ]
+    }),
+    ...sp(1),
+ 
+    H2("Important Phone Numbers"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[4000,5026],
+      rows:[
+        new TableRow({ children:[hCell("Contact",4000),hCell("Number",5026)] }),
+        new TableRow({ children:[makeCell("Emergency (Police/Fire/Ambulance)",4000,{bold:true}),makeCell("111",5026)] }),
+        new TableRow({ children:[makeCell("Healthline NZ (free medical advice 24/7)",4000),makeCell("0800 611 116",5026)] }),
+        new TableRow({ children:[makeCell("Dutch Embassy Wellington",4000),makeCell("+64 4 471 6390",5026)] }),
+        new TableRow({ children:[makeCell("BreakFree on Cashel (hotel)",4000),makeCell("+64 3 379 5070",5026)] }),
+        new TableRow({ children:[makeCell("Apex Car Rentals Christchurch",4000),makeCell("+64 3 379 6897",5026)] }),
+        new TableRow({ children:[makeCell("Christchurch Metro Bus Info",4000),makeCell("0800 733 287",5026)] }),
+      ]
+    }),
+    ...sp(1),
+ 
+    H2("Transport Info"),
+    bul("Airport to hotel: Metro Bus Route 29 — departs every 15 min, NZD $3.50 pp, journey 25 min"),
+    bul("City transport: Christchurch Metro bus network — buy a day pass for NZD $5.50"),
+    bul("Days 2 & 3: Apex Car Rentals minivan — meet at hotel 08:30 / 06:00 respectively"),
+    bul("Hotel to airport: Metro Bus Route 29 — depart 14:00 on Day 4, journey 25 min"),
+    ...sp(1),
+ 
+    H2("Budget Summary"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[5026,4000],
+      rows:[
+        new TableRow({ children:[hCell("Item",5026),hCell("Cost per Student",4000)] }),
+        new TableRow({ children:[makeCell("Return flights (AMS ↔ CHC)",5026),makeCell("≈ € 850",4000,{center:true})] }),
+        new TableRow({ children:[makeCell("Accommodation (3 nights, shared)",5026),makeCell("≈ € 120",4000,{center:true})] }),
+        new TableRow({ children:[makeCell("Meals (all 4 days)",5026),makeCell("≈ € 130",4000,{center:true})] }),
+        new TableRow({ children:[makeCell("Local transport (bus + minivan share)",5026),makeCell("≈ € 100",4000,{center:true})] }),
+        new TableRow({ children:[makeCell("Activities & entry fees",5026),makeCell("≈ € 50",4000,{center:true})] }),
+        new TableRow({ children:[makeCell("Travel insurance",5026),makeCell("≈ € 40",4000,{center:true})] }),
+        new TableRow({ children:[makeCell("Personal spending money",5026),makeCell("≈ € 80",4000,{center:true})] }),
+        new TableRow({ children:[
+          makeCell("TOTAL",5026,{bold:true,bg:GREEN,color:WHITE}),
+          makeCell("≈ € 1,370",4000,{bold:true,bg:GREEN,color:WHITE,center:true})
+        ]}),
+      ]
+    }),
+    ...sp(1),
+ 
+    H2("3 Educational Excursions at a Glance"),
+    new Table({
+      width:{size:9026,type:WidthType.DXA},
+      columnWidths:[800,3000,5226],
+      rows:[
+        new TableRow({ children:[hCell("#",800),hCell("Company / Location",3000),hCell("What We Learn",5226)] }),
+        new TableRow({ children:[
+          makeCell("1",800,{bold:true,bg:LGREEN,center:true}),
+          makeCell("Hadstock Farm, Canterbury (Day 2)",3000),
+          makeCell("Family-scale bulb growing: soil management, variety selection, crop rotation, bulb grading",5226)
+        ]}),
+        new TableRow({ children:[
+          makeCell("2",800,{bold:true,bg:LGREEN,center:true}),
+          makeCell("Triflor NZ Ltd., Edendale (Day 3)",3000),
+          makeCell("Industrial-scale tulip export: virusing, debudding, processing, cold storage, global logistics — 55M bulbs/year",5226)
+        ]}),
+        new TableRow({ children:[
+          makeCell("3",800,{bold:true,bg:LGREEN,center:true}),
+          makeCell("Haakman NZ + Schouten, Southland (Day 3)",3000),
+          makeCell("Dutch-heritage companies in NZ: compare approaches, business models, sustainability practices",5226)
+        ]}),
+      ]
+    }),
+    ...sp(2),
+    new Paragraph({
+      alignment:AlignmentType.CENTER,
+      children:[new TextRun({text:"🌷  Thank you for joining us on this journey!  🌷",font:"Arial",size:26,bold:true,color:GREEN})]
+    }),
+    new Paragraph({
+      alignment:AlignmentType.CENTER,
+      children:[new TextRun({text:"Cohort 24  |  Plantenteelt & Bloembollenteelt  |  2025–2026",font:"Arial",size:20,italics:true,color:DARK})]
+    }),
+  ];
+}
+ 
+// ===========================================================================
+// BUILD DOCUMENT
+// ===========================================================================
+const doc = new Document({
+  numbering: {
+    config: [{
+      reference: "bullets",
+      levels: [{
+        level: 0,
+        format: LevelFormat.BULLET,
+        text: "\u2022",
+        alignment: AlignmentType.LEFT,
+        style: { paragraph: { indent: { left: 720, hanging: 360 } } }
+      }]
+    }]
+  },
+  styles: {
+    default: {
+      document: { run: { font: "Arial", size: 22, color: DARK } }
+    }
+  },
+  sections: [{
+    properties: {
+      page: {
+        size: { width: 11906, height: 16838 },
+        margin: { top: 1134, right: 1134, bottom: 1134, left: 1134 }
+      }
+    },
+    children: [
+      ...titlePage(),
+      ...introSection(),
+      ...travelSection(),
+      ...accommodationSection(),
+      ...programmeSection(),
+      ...eduSection(),
+      ...budgetSection(),
+      ...sustainSection(),
+      ...safetySection(),
+      ...conclusionSection(),
+      ...pptSection(),
+      ...bookletSection(),
+    ]
+  }]
+});
+ 
+Packer.toBuffer(doc).then(buf => {
+  fs.writeFileSync("/mnt/user-data/outputs/NZ_StudyTrip_BloemenbollenteeltCohort24.docx", buf);
+  console.log("Done! File saved.");
+}).catch(err => {
+  console.error("Error:", err);
+  process.exit(1);
+});
+ 
